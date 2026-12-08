@@ -1,77 +1,89 @@
 # CotizaPro
 
-Sistema de gestión de cotizaciones comerciales. Permite crear, gestionar y exportar cotizaciones en PDF para clientes.
+Aplicación web para preparar cotizaciones de computadores y piezas de PC. Organiza los productos y servicios por cliente, calcula costos de compra local o importada —incluidos envío, impuestos y cargos de importación— y genera documentos PDF listos para compartir.
 
-## Stack Tecnológico
+## Funcionalidades
 
-- **Framework**: Next.js 16 (App Router, fullstack)
-- **Lenguaje**: TypeScript
-- **Base de datos**: SQLite (desarrollo) / Supabase PostgreSQL (producción)
-- **ORM**: Prisma
-- **UI**: Tailwind CSS v4 + shadcn/ui + Radix UI
-- **Formularios**: React Hook Form + Zod
-- **PDF**: @react-pdf/renderer
+- **Cotizaciones y facturas:** crea, edita, consulta y archiva documentos con numeración automática. Convierte una cotización en factura sin volver a ingresar sus artículos.
+- **Clientes y datos del vendedor:** guarda la información de contacto que se reutiliza en los documentos.
+- **Cotización de PCs:** agrega productos y servicios, define su origen (local, Amazon u otro proveedor extranjero) y agrupa piezas de una misma configuración.
+- **Cálculo de costos:** desglosa impuestos, envío, promociones de envío, importación y la tarifa de Amazon; permite configurar margen y redondeo.
+- **PDF:** prepara versiones completas, resumidas y de lista de productos para compartir con el cliente.
+- **Gestión de documentos:** consulta y busca cotizaciones y facturas, revisa su estado y administra su archivo.
 
-## Setup Local
+## Cómo se calculan los costos
 
-1. Clonar el repositorio e instalar dependencias:
+Los valores de compra, impuestos, envío e importación se ingresan en la aplicación. CotizaPro calcula los totales con esos datos; **no consulta precios ni realiza compras en Amazon en tiempo real**.
 
-```bash
-npm install
+Para un producto importado:
+
+```text
+Envío neto = envío - promoción de envío
+Tarifa Amazon = 2,25 % × (precio base + impuesto + envío bruto + importación)
+Costo unitario = precio base + impuesto + tarifa Amazon + envío neto + importación
 ```
 
-2. Crear archivo `.env` con las variables necesarias (ver sección abajo).
+La tarifa del 2,25 % solo se aplica a artículos cuyo origen de compra sea Amazon. Los artículos de otro proveedor extranjero pueden incluir impuesto, envío e importación, pero no esa tarifa. Los productos locales suman su precio y envío local; los servicios no agregan esos costos.
 
-3. Generar el cliente de Prisma y preparar la base de datos:
+El margen puede calcularse sobre el precio base o sobre el costo total, con redondeo opcional. Los documentos muestran los totales en COP.
 
-```bash
-npx prisma generate
-npx prisma db push
-```
+## Tecnologías
 
-4. Iniciar el servidor de desarrollo:
+- Next.js 16 y React 19 con TypeScript
+- Tailwind CSS 4
+- PostgreSQL y Prisma ORM
+- Zod para validación
+- `@react-pdf/renderer` para generar PDF
 
-```bash
-npm run dev
-```
+## Requisitos
 
-La app estará disponible en `http://localhost:3000`.
+- Node.js compatible con Next.js 16
+- npm
+- Una base de datos PostgreSQL accesible desde la aplicación
 
-## Scripts Disponibles
+## Inicio local
+
+1. Clona el repositorio e instala las dependencias:
+
+   ```bash
+   git clone https://github.com/iFerch0/APLICACION_COTIZACIONES_FERCHO.git
+   cd APLICACION_COTIZACIONES_FERCHO
+   npm install
+   ```
+
+2. Crea una base de datos PostgreSQL y configura `DATABASE_URL` en un archivo `.env` en la raíz:
+
+   ```env
+   DATABASE_URL="postgresql://usuario:contraseña@localhost:5432/cotizapro"
+   ```
+
+   Reemplaza los valores de ejemplo por los de tu base de datos.
+
+3. Genera el cliente de Prisma, aplica las migraciones e inicia la aplicación:
+
+   ```bash
+   npx prisma generate
+   npm run db:migrate
+   npm run dev
+   ```
+
+4. Abre [http://localhost:3000](http://localhost:3000).
+
+Para cargar los datos de ejemplo del proyecto, ejecuta `npm run db:seed`.
+
+## Comandos disponibles
 
 | Comando | Descripción |
-|---------|-------------|
-| `npm run dev` | Servidor de desarrollo con Turbopack |
-| `npm run build` | Genera cliente Prisma + build de producción |
-| `npm run start` | Servidor de producción |
-| `npm run lint` | Linting con ESLint |
-| `npm run db:migrate` | Aplica migraciones pendientes |
-| `npm run db:push` | Sincroniza schema con la DB |
-| `npm run db:studio` | Abre Prisma Studio |
-| `npm run db:seed` | Ejecuta seed de la base de datos |
+| --- | --- |
+| `npm run dev` | Inicia el servidor de desarrollo. |
+| `npm run build` | Genera el cliente de Prisma y compila la aplicación. |
+| `npm run start` | Inicia la aplicación compilada. |
+| `npm run lint` | Ejecuta el script de lint configurado en el proyecto. |
+| `npm run db:migrate` | Aplica las migraciones pendientes de Prisma. |
+| `npm run db:push` | Sincroniza el esquema de Prisma con la base de datos. |
+| `npm run db:studio` | Abre Prisma Studio. |
+| `npm run db:seed` | Carga los datos de ejemplo. |
 
-## Deploy en Vercel
+## Nota sobre el acceso
 
-1. Conectar el repositorio a [Vercel](https://vercel.com).
-2. Configurar las variables de entorno en el dashboard de Vercel.
-3. Vercel detecta automáticamente Next.js y ejecuta `npm run build`.
-4. El script `postinstall` genera el cliente de Prisma automáticamente.
-
-Para la migración a Supabase PostgreSQL, actualizar `DATABASE_URL` en las variables de entorno de Vercel y ejecutar:
-
-```bash
-npx prisma migrate deploy
-```
-
-## Variables de Entorno
-
-| Variable | Descripción | Requerida |
-|----------|-------------|-----------|
-| `DATABASE_URL` | URL de conexión a la base de datos | Sí |
-| `NEXT_PUBLIC_APP_ACCESS_PASSWORD` | Contraseña de acceso inicial de la aplicación | No |
-
-Para producción con Supabase:
-```
-DATABASE_URL=postgresql://usuario:password@host:5432/database?pgbouncer=true
-DIRECT_URL=postgresql://usuario:password@host:5432/database
-```
+La pantalla de contraseña disponible en la aplicación es un control de interfaz del lado del cliente; no reemplaza autenticación ni autorización en el servidor. No debe considerarse una protección para publicar datos sensibles en una instancia pública.
